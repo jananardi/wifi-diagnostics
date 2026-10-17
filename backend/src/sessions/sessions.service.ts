@@ -71,6 +71,10 @@ export class SessionsService {
     return await this.sessionRepository.save(session);
   }
 
+    async findByPin(pin: string) {
+    await this.updateExpiredSessions();
+    return await this.sessionRepository.findOneBy({ pin });}
+
   async findAll() {
     await this.updateExpiredSessions();
 
