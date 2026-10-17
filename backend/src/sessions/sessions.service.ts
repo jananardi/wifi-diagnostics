@@ -1,74 +1,63 @@
-
 import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Session } from './session.entity.js';
 
 @Injectable()
 export class SessionsService {
-  private sessions: {
-    pin: string;
-    status: string;
-    createdAt: Date;
-  }[] = [];
-
   private readonly expirationTime = 10 * 60 * 1000;
 
-  createSession() {
-    this.updateExpiredSessions();
+  constructor(
+    @InjectRepository(Session)
+    private readonly sessionRepository: Repository<Session>,
+  ) {}
+
+  async createSession() {
+    await this.updateExpiredSessions();
+
     let pin: string;
+    let existingSession: Session | null;
 
     do {
       pin = Math.floor(100000 + Math.random() * 900000).toString();
-    } while (this.sessions.some((session) => session.pin === pin));
+      existingSession = await this.sessionRepository.findOneBy({ pin });
+    } while (existingSession);
 
-    const session = {
+    const session = this.sessionRepository.create({
       pin,
       status: 'PENDENTE',
-      createdAt: new Date(),
-    };
+    });
 
-    this.sessions.push(session);
-
-    return session;
+    return await this.sessionRepository.save(session);
   }
 
-  activateSession(pin: string) {
-    this.updateExpiredSessions();
+  async activateSession(pin: string) {
+    await this.updateExpiredSessions();
 
-    const session = this.sessions.find(
-      (session) => session.pin === pin,
-    );
+    const session = await this.sessionRepository.findOneBy({ pin });
 
     if (!session) {
-      return {
-        mensagem: 'Sessão não encontrada.',
-      };
+      return { mensagem: 'Sessão não encontrada.' };
     }
 
     if (session.status === 'EXPIRADO') {
-      return {
-        mensagem: 'Esta sessão expirou.',
-      };
+      return { mensagem: 'Esta sessão expirou.' };
     }
 
     if (session.status !== 'PENDENTE') {
-      return {
-        mensagem: 'Esta sessão não pode ser ativada.',
-      };
+      return { mensagem: 'Esta sessão não pode ser ativada.' };
     }
 
     session.status = 'ATIVO';
 
-    return session;
+    return await this.sessionRepository.save(session);
   }
 
-  finishSession(pin: string) {
-    const session = this.sessions.find(
-      (session) => session.pin === pin,
-    );
+  async finishSession(pin: string) {
+    const session = await this.sessionRepository.findOneBy({ pin });
 
     if (!session) {
-      return {
-        mensagem: 'Sessão não encontrada.',
-      };
+      return { mensagem: 'Sessão não encontrada.' };
     }
 
     if (session.status !== 'ATIVO') {
@@ -79,29 +68,31 @@ export class SessionsService {
 
     session.status = 'FINALIZADO';
 
-    return session;
+    return await this.sessionRepository.save(session);
   }
 
-  findAll() {
-    this.updateExpiredSessions();
+  async findAll() {
+    await this.updateExpiredSessions();
 
-    return this.sessions;
+    return await this.sessionRepository.find({
+      order: { id: 'DESC' },
+    });
   }
 
-  private updateExpiredSessions() {
-    const now = new Date().getTime();
+  private async updateExpiredSessions() {
+    const sessions = await this.sessionRepository.find({
+      where: { status: 'PENDENTE' },
+    });
 
-    for (const session of this.sessions) {
-      const createdAt = session.createdAt.getTime();
-      const elapsedTime = now - createdAt;
+    const now = Date.now();
 
-      if (
-        session.status === 'PENDENTE' &&
-        elapsedTime >= this.expirationTime
-      ) {
+    for (const session of sessions) {
+      const createdAt = new Date(session.createdAt).getTime();
+
+      if (now - createdAt >= this.expirationTime) {
         session.status = 'EXPIRADO';
+        await this.sessionRepository.save(session);
       }
     }
   }
-}
-
+};

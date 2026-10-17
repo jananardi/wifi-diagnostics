@@ -1,10 +1,11 @@
-
-import { Controller, Get, Post, Param} from '@nestjs/common';
+import { Controller, Get, Post, Param } from '@nestjs/common';
 import { SessionsService } from './sessions.service.js';
 
 @Controller('sessions')
 export class SessionsController {
-  constructor(private readonly sessionsService: SessionsService) {}
+  constructor(
+    private readonly sessionsService: SessionsService,
+  ) {}
 
   @Post()
   createSession() {
