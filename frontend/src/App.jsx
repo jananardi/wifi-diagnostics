@@ -24,12 +24,38 @@ function Header({ tab, setTab }) {
   );
 }
 
+function ConfirmModal({ open, loading, onConfirm, onCancel }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onCancel]);
+
+  if (!open) return null;
+  return (
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={(e) => e.stopPropagation()}>
+        <h3 id="modal-title">Finalizar este diagnóstico?</h3>
+        <p>Os resultados serão salvos no histórico e a sessão será encerrada. O cliente não poderá reutilizar o código.</p>
+        <div className="modal-actions">
+          <button className="secondary-button" onClick={onCancel} disabled={loading}>Continuar testando</button>
+          <button className="danger-button" onClick={onConfirm} disabled={loading}>
+            {loading ? "Finalizando..." : "Finalizar diagnóstico"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [sessions, setSessions] = useState([]);
   const [currentSession, setCurrentSession] = useState(null);
   const [tab, setTab] = useState("diag");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function loadSessions() {
     try { setSessions(await getSessions()); }
@@ -67,10 +93,10 @@ function App() {
 
   async function handleFinishSession() {
     if (!currentSession) return;
-    if (!window.confirm("Deseja realmente finalizar este diagnóstico?")) return;
     setLoading(true); setError("");
     try {
       await finishSession(currentSession.pin);
+      setConfirmOpen(false);
       setCurrentSession(null);
       await loadSessions();
       setTab("hist");
@@ -102,7 +128,13 @@ function App() {
       <div className="dashboard">
         <Header tab={tab} setTab={setTab} />
         {error && <p className="error-message">{error}</p>}
-        <LiveDashboard pin={currentSession.pin} loading={loading} onFinish={handleFinishSession} />
+        <LiveDashboard pin={currentSession.pin} loading={loading} onFinish={() => setConfirmOpen(true)} />
+        <ConfirmModal
+          open={confirmOpen}
+          loading={loading}
+          onConfirm={handleFinishSession}
+          onCancel={() => setConfirmOpen(false)}
+        />
       </div>
     );
   }

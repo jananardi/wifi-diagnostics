@@ -403,8 +403,6 @@ button {
   }
 }
 
-/* ====== ADICIONE ESTE BLOCO NO FINAL DO SEU App.css ====== */
-
 .live-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#34d399; margin-right:6px; animation:pulse 1.3s infinite; }
 .live-dot.warn { background:#fbbf24; }
 @keyframes pulse { 0%,100%{opacity:.35;transform:scale(.85)} 50%{opacity:1;transform:scale(1.15)} }
@@ -453,4 +451,31 @@ button {
 .console { font-family:ui-monospace,Consolas,monospace; font-size:12px; line-height:1.9; background:#0a1020; border:1px solid #1e2940; border-radius:10px; padding:12px 14px; height:172px; overflow:auto; }
 .console .t { color:#69789a; } .console .i { color:#6fb7e8; } .console .g { color:#34d399; } .console .w { color:#fbbf24; }
 
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(5, 10, 20, 0.72);
+  backdrop-filter: blur(3px);
+}
 
+.modal {
+  width: 100%; max-width: 440px; padding: 28px;
+  border: 1px solid #293750; border-radius: 18px;
+  background: linear-gradient(145deg, #1c2941, #131d30);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.modal h3 { margin: 0 0 10px; font-size: 20px; }
+.modal p { margin: 0 0 26px; color: #9baac3; font-size: 14.5px; line-height: 1.6; }
+
+.modal-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+
+.secondary-button:hover { border-color: #5fb4e6; color: #8fd0f5; }
+
+.danger-button {
+  padding: 10px 16px; border-radius: 8px; font-weight: bold;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(248, 113, 113, 0.14); color: #fca5a5;
+}
+.danger-button:hover { background: rgba(248, 113, 113, 0.26); }
+.danger-button:disabled { opacity: 0.6; cursor: wait; }

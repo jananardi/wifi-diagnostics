@@ -4,7 +4,7 @@ import { EV } from "../events";
 import { buildAlerts, rssiBars, rssiLevel, levelClass, latencyLevel } from "../utils/quality";
 
 const CIRC = 351.9;
-const PLAN_MBPS = 100; // plano contratado (ajuste ou busque do backend)
+const PLAN_MBPS = 100;
 
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const now = () => new Date().toLocaleTimeString("pt-BR");
@@ -30,11 +30,15 @@ function Gauge({ label, color, value, traffic }) {
 }
 
 function LatencyChart({ data }) {
-  const W = 640, H = 150, MAX = 180;
-  const pts = data.map((v, i) => [data.length < 2 ? 0 : (i / (data.length - 1)) * W, H - (Math.min(v, MAX) / MAX) * H]);
+  const W = 640, H = 150, PAD = 10;
+  const peak = Math.max(...data, 1);
+  const MAX = Math.max(30, Math.ceil(peak * 1.5));
+  const y = (v) => H - PAD - (Math.min(v, MAX) / MAX) * (H - PAD * 2);
+  const pts = data.map((v, i) => [data.length < 2 ? W / 2 : (i / (data.length - 1)) * W, y(v)]);
   const line = pts.map((p) => p.join(",")).join(" ");
   const area = pts.length > 1 ? `M0,${H} ` + pts.map((p) => `L${p[0]},${p[1]}`).join(" ") + ` L${W},${H} Z` : "";
-  const limitY = H - (75 / MAX) * H;
+  const showLimit = 75 < MAX;
+  const last = pts[pts.length - 1];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: "100%", height: 150 }}>
       <defs>
@@ -43,9 +47,11 @@ function LatencyChart({ data }) {
           <stop offset="1" stopColor="#6fb7e8" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <line x1="0" y1={limitY} x2={W} y2={limitY} stroke="#fbbf24" strokeDasharray="5 5" opacity=".5" />
+      {showLimit && <line x1="0" y1={y(75)} x2={W} y2={y(75)} stroke="#fbbf24" strokeDasharray="5 5" opacity=".5" />}
       <path d={area} fill="url(#latg)" />
       <polyline points={line} fill="none" stroke="#6fb7e8" strokeWidth="2.5" strokeLinejoin="round" />
+      {last && <circle cx={last[0]} cy={last[1]} r="4" fill="#6fb7e8" />}
+      <text x={W - 4} y="12" fill="#69789a" fontSize="11" textAnchor="end">{MAX} ms</text>
     </svg>
   );
 }
@@ -198,7 +204,7 @@ export default function LiveDashboard({ pin, loading, onFinish }) {
 
         <section className="recent-card c6">
           <h3>PING POR DESTINO</h3>
-          {[["gateway", "Gateway local"], ["dns", "DNS do provedor"], ["internet", "Internet (8.8.8.8)"]].map(([k, name]) => {
+          {[["gateway", "Gateway local"], ["dns", "DNS público (1.1.1.1)"], ["internet", "Internet (8.8.8.8)"]].map(([k, name]) => {
             const p = pings[k];
             const lvl = latencyLevel(p?.ms);
             return (

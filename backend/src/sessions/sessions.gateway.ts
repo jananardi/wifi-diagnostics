@@ -11,9 +11,8 @@ const RELAY = ['DeviceInfo', 'WifiStatus', 'PingPartial', 'SpeedPartial', 'Diagn
 export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer() server: Server;
 
-  // eventos de cada sessão (o operador pode entrar depois e recebe o que já passou)
   private buffer = new Map<string, { ev: string; data: any }[]>();
-  // RN03: um único celular por PIN (pin -> id do socket)
+
   private clients = new Map<string, string>();
 
   constructor(private readonly sessionsService: SessionsService) {}
@@ -21,7 +20,6 @@ export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect
   handleConnection(client: Socket) {
     RELAY.forEach((ev) =>
       client.on(ev, (data: any) => {
-        // RN14: só aceita dados do dispositivo ligado ao PIN
         if (!data?.pin || client.data.pin !== data.pin) return;
         const list = this.buffer.get(data.pin) ?? [];
         list.push({ ev, data });
@@ -36,18 +34,17 @@ export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect
     if (pin && this.clients.get(pin) === client.id) this.clients.delete(pin);
   }
 
-  @SubscribeMessage('JoinRoom') // operador
+  @SubscribeMessage('JoinRoom')
   joinRoom(@ConnectedSocket() client: Socket, @MessageBody() body: { pin: string }) {
     client.join(body.pin);
     (this.buffer.get(body.pin) ?? []).forEach((e) => client.emit(e.ev, e.data));
   }
 
-  @SubscribeMessage('ClientJoined') // app do cliente
+  @SubscribeMessage('ClientJoined')
   async clientJoined(@ConnectedSocket() client: Socket, @MessageBody() body: { pin: string }) {
     const pin = body?.pin;
     if (!pin) return { ok: false, mensagem: 'PIN inválido.' };
 
-    // RN03: já existe outro aparelho nessa sessão
     const current = this.clients.get(pin);
     if (current && current !== client.id) {
       return { ok: false, mensagem: 'Esta sessão já está em uso por outro aparelho.' };
@@ -61,7 +58,7 @@ export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect
       const result: any = await this.sessionsService.activateSession(pin);
       if (result?.mensagem) return { ok: false, mensagem: result.mensagem };
     } else if (session.status === 'ATIVO') {
-      isReconnect = true; // RN12: o app caiu e voltou
+      isReconnect = true; 
     } else {
       return { ok: false, mensagem: 'Esta sessão expirou ou já foi finalizada.' };
     }
@@ -69,7 +66,7 @@ export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect
     client.data.pin = pin;
     this.clients.set(pin, client.id);
     client.join(pin);
-    // só manda iniciar na primeira conexão; na reconexão o app continua de onde parou
+
     if (!isReconnect) client.emit('StartDiagnostics');
     return { ok: true };
   }
