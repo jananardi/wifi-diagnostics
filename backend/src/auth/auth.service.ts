@@ -6,7 +6,6 @@ import { Repository } from 'typeorm';
 import { Operator } from './operator.entity.js';
 import { createToken, verifyToken } from './token.js';
 
-// Operador padrão criado na primeira execução
 export const DEFAULT_OPERATOR = { nome: 'João Silva', usuario: 'joao.silva' };
 const DEV_SECRET = 'wifi-diagnostics-dev-secret';
 

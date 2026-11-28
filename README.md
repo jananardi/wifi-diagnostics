@@ -359,4 +359,4 @@ Níveis de qualidade (arquivo `utils/quality.js`):
 
 ## 14. Autor
 
-Janaine — Projeto Aplicado II.
+Janaine — Projeto Aplicado.

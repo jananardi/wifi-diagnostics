@@ -1,4 +1,3 @@
-// Aplica database/schema.sql usando as credenciais do backend/.env
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
