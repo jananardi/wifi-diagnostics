@@ -32,7 +32,7 @@ function Gauge({ label, color, value, traffic }) {
 function LatencyChart({ data }) {
   const W = 640, H = 150, PAD = 10;
   const peak = Math.max(...data, 1);
-  const MAX = Math.max(30, Math.ceil(peak * 1.5));
+  const MAX = Math.max(30, Math.ceil(peak * 1.5)); // escala se ajusta aos dados
   const y = (v) => H - PAD - (Math.min(v, MAX) / MAX) * (H - PAD * 2);
   const pts = data.map((v, i) => [data.length < 2 ? W / 2 : (i / (data.length - 1)) * W, y(v)]);
   const line = pts.map((p) => p.join(",")).join(" ");
@@ -60,7 +60,7 @@ const Row = ({ k, children }) => (
   <div className="detail-row"><span>{k}</span><strong>{children ?? "—"}</strong></div>
 );
 
-export default function LiveDashboard({ pin, loading, onFinish }) {
+export default function LiveDashboard({ pin, loading, onFinish, onClose }) {
   const [device, setDevice] = useState(null);
   const [wifi, setWifi] = useState(null);
   const [pings, setPings] = useState({});
@@ -68,6 +68,7 @@ export default function LiveDashboard({ pin, loading, onFinish }) {
   const [speed, setSpeed] = useState({ download: 0, upload: 0, dMb: 0, uMb: 0 });
   const [events, setEvents] = useState([]);
   const [done, setDone] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const consoleRef = useRef(null);
 
@@ -98,6 +99,11 @@ export default function LiveDashboard({ pin, loading, onFinish }) {
       log("g", `✓ ${s.direction}: ${s.mbps.toFixed(1)} Mbps`);
     });
     socket.on(EV.COMPLETED, () => { setDone(true); log("g", "■ diagnóstico concluído pelo aplicativo"); });
+
+    socket.on(EV.SAVED, (r) => {
+      if (r.ok) { setSaved(true); log("g", "✓ diagnóstico salvo no histórico"); }
+      else log("w", "⚠ não foi possível salvar o diagnóstico");
+    });
 
     return () => socket.disconnect();
   }, [pin]);
@@ -139,10 +145,13 @@ export default function LiveDashboard({ pin, loading, onFinish }) {
           <p>{device ? `${device.os} ${device.osVersion ?? ""} · ` : ""}PIN {pin} · {fmtClock(seconds)}</p>
         </div>
         <div className="header-actions">
-          <span className="status success live"><i className="live-dot" /> {done ? "Concluído" : "Ao vivo"}</span>
-          <button className="secondary-button" onClick={onFinish} disabled={loading}>
-            {loading ? "Finalizando..." : "Finalizar diagnóstico"}
+          <span className="status success live"><i className="live-dot" /> {saved ? "Concluído e salvo" : done ? "Concluído" : "Ao vivo"}</span>
+          <button className="secondary-button" onClick={() => onFinish(saved)} disabled={loading}>
+            {loading ? "Finalizando..." : saved ? "Ver no histórico" : "Finalizar diagnóstico"}
           </button>
+          {saved && (
+            <button className="secondary-button" onClick={onClose} disabled={loading}>Encerrar</button>
+          )}
         </div>
       </section>
 

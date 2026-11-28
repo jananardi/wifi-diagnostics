@@ -479,3 +479,20 @@ button {
 }
 .danger-button:hover { background: rgba(248, 113, 113, 0.26); }
 .danger-button:disabled { opacity: 0.6; cursor: wait; }
+
+.diagnosis-item.clickable { cursor: pointer; transition: border-color .15s, background .15s; }
+.diagnosis-item.clickable:hover { border-color: #4da6df; background: #1f2d47; }
+.item-tags { display: flex; align-items: center; gap: 10px; }
+.back-btn { margin-top: 28px; }
+.pill.bad { color: #f87171; background: rgba(248,113,113,.14); }
+
+.login-card { max-width: 420px; text-align: left; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; color: #9baac3; font-size: 14px; }
+.field input {
+  padding: 12px 14px; border: 1px solid #40516d; border-radius: 8px;
+  background: #0f1829; color: #e6edf8; font: inherit;
+}
+.field input:focus { outline: none; border-color: #65c1f2; }
+.login-button { width: 100%; justify-content: center; }
+.logout-button { padding: 6px 12px; font-size: 13px; }
+.pin-expiry { font-size: 14px; color: #9baac3; }

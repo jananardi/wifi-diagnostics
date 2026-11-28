@@ -4,6 +4,7 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { SessionsService } from './sessions.service.js';
+import { AuthService } from '../auth/auth.service.js';
 
 const RELAY = ['DeviceInfo', 'WifiStatus', 'PingPartial', 'SpeedPartial', 'DiagnosisCompleted'];
 
@@ -11,20 +12,28 @@ const RELAY = ['DeviceInfo', 'WifiStatus', 'PingPartial', 'SpeedPartial', 'Diagn
 export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer() server: Server;
 
-  private buffer = new Map<string, { ev: string; data: any }[]>();
-
   private clients = new Map<string, string>();
 
-  constructor(private readonly sessionsService: SessionsService) {}
+  constructor(
+    private readonly sessionsService: SessionsService,
+    private readonly auth: AuthService,
+  ) {}
 
   handleConnection(client: Socket) {
     RELAY.forEach((ev) =>
-      client.on(ev, (data: any) => {
+      client.on(ev, async (data: any) => {
         if (!data?.pin || client.data.pin !== data.pin) return;
-        const list = this.buffer.get(data.pin) ?? [];
-        list.push({ ev, data });
-        this.buffer.set(data.pin, list);
+
+        this.sessionsService.pushEvent(data.pin, ev, data);
         client.to(data.pin).emit(ev, data);
+
+        if (ev === 'DiagnosisCompleted') {
+          const saved: any = await this.sessionsService.finishSession(data.pin);
+          this.server.to(data.pin).emit('DiagnosisSaved', {
+            ok: !saved?.mensagem,
+            id: saved?.id,
+          });
+        }
       }),
     );
   }
@@ -35,9 +44,15 @@ export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect
   }
 
   @SubscribeMessage('JoinRoom')
-  joinRoom(@ConnectedSocket() client: Socket, @MessageBody() body: { pin: string }) {
+  joinRoom(@ConnectedSocket() client: Socket, @MessageBody() body: { pin: string; token?: string }) {
+
+    const token = body?.token ?? client.handshake.auth?.token;
+    if (!this.auth.verify(token)) return { ok: false, mensagem: 'Operador não autenticado.' };
+    if (!body?.pin) return { ok: false, mensagem: 'PIN inválido.' };
+
     client.join(body.pin);
-    (this.buffer.get(body.pin) ?? []).forEach((e) => client.emit(e.ev, e.data));
+    this.sessionsService.getEvents(body.pin).forEach((e) => client.emit(e.ev, e.data));
+    return { ok: true };
   }
 
   @SubscribeMessage('ClientJoined')
@@ -66,7 +81,6 @@ export class SessionsGateway implements OnGatewayConnection, OnGatewayDisconnect
     client.data.pin = pin;
     this.clients.set(pin, client.id);
     client.join(pin);
-
     if (!isReconnect) client.emit('StartDiagnostics');
     return { ok: true };
   }

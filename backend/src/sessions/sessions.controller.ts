@@ -1,10 +1,13 @@
-import { Controller, Get, Post, Param } from '@nestjs/common';
-import {ApiTags, ApiOperation, ApiParam,} from '@nestjs/swagger';
+import { Controller, Get, Post, Param, Req, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
 
 import { SessionsService } from './sessions.service.js';
 import { PinValidationPipe } from './pipes/pin-validation.pipe.js';
+import { AuthGuard } from '../auth/auth.guard.js';
 
 @ApiTags('Sessions')
+@ApiBearerAuth()
+@UseGuards(AuthGuard)
 @Controller('sessions')
 export class SessionsController {
   constructor(
@@ -13,10 +16,10 @@ export class SessionsController {
 
   @Post()
   @ApiOperation({
-    summary: 'Criar uma nova sessão com PIN',
+    summary: 'Criar uma nova sessão com PIN (vinculada ao operador logado)',
   })
-  createSession() {
-    return this.sessionsService.createSession();
+  createSession(@Req() req: any) {
+    return this.sessionsService.createSession(req.operator?.sub);
   }
 
   @Get()

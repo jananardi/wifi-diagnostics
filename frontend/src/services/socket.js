@@ -1,7 +1,12 @@
 import { io } from "socket.io-client";
+import { API_URL, getAuth } from "./api";
 
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+export { API_URL };
 
 export function connectSocket() {
-  return io(API_URL, { transports: ["websocket"], reconnection: true });
+  return io(API_URL, {
+    transports: ["websocket"],
+    reconnection: true,
+    auth: { token: getAuth()?.token },
+  });
 }
