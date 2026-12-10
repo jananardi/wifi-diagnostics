@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, StatusBar, StyleSheet, Text, TouchableOpacity
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { createSocket } from "./src/services/socket";
 import { EV } from "./src/events";
+import { SERVER_URL } from "./src/config";
 import {
   ensurePermissions, getDeviceInfo, getWifiStatus, getGateway, runPing, runSpeedTest,
 } from "./src/services/diagnostics";
@@ -84,7 +85,7 @@ function Main() {
     socket.on("connect", join);           
     socket.on(EV.START, runDiagnostics);  
     socket.on("connect_error", () => {
-      Alert.alert("Sem conexão", "Não foi possível falar com o servidor.");
+      Alert.alert("Sem conexão", `Não foi possível falar com o servidor.\n(${SERVER_URL})`);
       socket.disconnect();
       setScreen("pin");
     });

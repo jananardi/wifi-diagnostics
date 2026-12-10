@@ -195,10 +195,10 @@ cd mobile
 npm install
 ```
 
-1. Em `mobile/src/config.js`, coloque o **IP do PC** na rede Wi-Fi (rode `ipconfig` e use o IPv4):
-   ```js
-   export const SERVER_URL = "http://192.168.18.14:3000";
-   ```
+1. **Não é preciso configurar o IP do servidor.** Em desenvolvimento, o app descobre sozinho o endereço do PC
+   pelo Metro (`mobile/src/config.js`) e funciona em qualquer rede. Com o celular no `adb`, o app usa
+   `localhost:3000`, liberado pelo `adb reverse tcp:3000 tcp:3000` que o `npm run android` já executa.
+   O endereço fixo `RELEASE_URL` só é usado no APK de release (sem Metro).
 2. Confirme em `android/app/src/main/AndroidManifest.xml` as permissões `INTERNET`, `ACCESS_FINE_LOCATION`,
    `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE` e o atributo `android:usesCleartextTraffic="true"`
    (necessário enquanto o servidor usar `http://`).
@@ -219,8 +219,10 @@ npm install
 
 ```powershell
 cd mobile
-npx react-native run-android
+npm run android      # faz o adb reverse da porta 3000 e roda o app
 ```
+
+Se o celular reconectar no `adb` (ex.: trocou de rede), rode `npm run reverse` e aperte **r** no Metro.
 
 O primeiro build demora vários minutos. Depois, para recarregar o JavaScript, aperte **r** na janela do Metro.
 Se aparecer "Another process is running on port 8081", feche o Metro antigo antes de rodar de novo.
@@ -335,7 +337,7 @@ Níveis de qualidade (arquivo `utils/quality.js`):
 | `adb` não é reconhecido | adicione `...\Android\Sdk\platform-tools` ao `Path` (seção 6) |
 | `JAVA_HOME is not set` no build | defina `JAVA_HOME` e `ANDROID_HOME` (seção 6) |
 | `Another process is running on port 8081` | feche o Metro antigo (janela preta) e rode de novo |
-| App: "Sem conexão" | confira o IP em `config.js`, a mesma rede Wi-Fi e o firewall do Windows (porta 3000) |
+| App: "Sem conexão" | o alerta mostra o endereço usado. Se for `localhost:3000`, rode `npm run reverse`; se for um IP, confira a mesma rede Wi-Fi e o firewall do Windows (porta 3000) |
 | App: "Código inválido" | o PIN expirou (10 min) ou já foi usado. Gere outro |
 | Dashboard volta para o login | o token expirou (8 h) ou o `JWT_SECRET` mudou. Entre de novo |
 | `column "resultado" does not exist` | rode `npm run db:migrate` no backend |
